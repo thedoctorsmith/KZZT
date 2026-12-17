@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <!-- Name shown by macOS (Dock, hover, menu bar, Cmd+Tab) -->
+    <key>CFBundleName</key>
+    <string>KZZT</string>
+    <!-- Must stay equal to the file name (KZZT.app): otherwise macOS thinks the user renamed the app
+         and ignores the localized name in the macos/*.lproj/InfoPlist.strings files -->
+    <key>CFBundleDisplayName</key>
+    <string>KZZT</string>
+    <!-- Finder and the Dock use the localized name (InfoPlist.strings) rather than the file name -->
+    <key>LSHasLocalizedDisplayName</key>
+    <true/>
+    <key>NSCameraUsageDescription</key>
+    <string>KZZT a besoin d'accéder à votre caméra pour les appels et transmissions vidéo.</string>
+    <key>NSMicrophoneUsageDescription</key>
+    <string>KZZT a besoin d'accéder à votre microphone pour les communications vocales et salons audio.</string>
+    <key>NSScreenCaptureUsageDescription</key>
+    <string>KZZT a besoin de l'accès à l'enregistrement d'écran pour diffuser et partager votre écran avec les membres.</string>
+    <key>NSDesktopScreenshotsUsageDescription</key>
+    <string>KZZT a besoin de l'accès à la capture d'écran pour le partage d'écran en direct.</string>
+</dict>
+</plist>

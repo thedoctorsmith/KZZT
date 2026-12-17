@@ -1,0 +1,26 @@
+{
+	admin off
+	# Let's Encrypt account (expiry notices)
+	email {$ACME_EMAIL}
+}
+
+# HTTPS certificate obtained and renewed automatically for PUBLIC_DOMAIN
+{$PUBLIC_DOMAIN} {
+	encode zstd gzip
+
+	# API, uploaded files and realtime (WebSocket). The API reads the visitor's IP from
+	# Cf-Connecting-Ip, always overwritten here so a visitor cannot spoof it.
+	@api path /api/* /uploads/* /socket.io/*
+	handle @api {
+		reverse_proxy api:4000 {
+			header_up Cf-Connecting-Ip {remote_host}
+		}
+	}
+
+	# Web app (nginx, which sets the security headers and the CSP)
+	handle {
+		reverse_proxy web:80
+	}
+
+	header Strict-Transport-Security "max-age=31536000"
+}

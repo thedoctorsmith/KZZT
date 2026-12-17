@@ -1,0 +1,37 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "Permissions minimales du site KZZT dans l'app de bureau : taille de fenêtre, nom de l'app, mises à jour, liens externes http(s) et lancement de jeux Steam, touche « Appuyer pour parler » (une seule, via la commande ptt_set_shortcut de l'app, jamais le plugin directement), redémarrage après mise à jour (relaunch_app) et enregistrement d'un extrait de code (save_code_file, boîte « Enregistrer sous » native). L'ancien domaine n'a plus aucun droit : il redirige vers chat.example.org.",
+  "remote": {
+    "urls": [
+      "https://chat.example.org/*"
+    ]
+  },
+  "windows": [
+    "main"
+  ],
+  "permissions": [
+    "core:window:allow-set-size",
+    "core:window:allow-maximize",
+    "core:window:allow-is-maximized",
+    "core:window:allow-inner-size",
+    "core:window:allow-scale-factor",
+    "core:event:allow-listen",
+    "core:event:allow-unlisten",
+    "core:resources:default",
+    "core:app:allow-name",
+    "updater:default",
+    "process:allow-restart",
+    "allow-relaunch-app",
+    "allow-ptt-set-shortcut",
+    "allow-save-code-file",
+    {
+      "identifier": "opener:allow-open-url",
+      "allow": [
+        { "url": "https://*" },
+        { "url": "http://*" },
+        { "url": "steam://run/*" }
+      ]
+    }
+  ]
+}

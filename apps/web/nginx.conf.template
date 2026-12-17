@@ -1,0 +1,65 @@
+# nginx template: when the container starts, the official image replaces ${PUBLIC_DOMAIN}
+# (environment variable of the web service in docker-compose.prod.yml). nginx variables
+# such as $uri are not touched (only defined environment variables are substituted).
+server {
+    listen 80;
+    server_name localhost;
+
+    # No access log (paths, browsers, forwarded addresses): the API already logs
+    # what is useful. nginx errors are still logged.
+    access_log off;
+    root /usr/share/nginx/html;
+    index index.html;
+
+    # gzip compression for the assets
+    gzip on;
+    gzip_vary on;
+    gzip_min_length 1024;
+    gzip_proxied expired no-cache no-store private auth;
+    gzip_types text/plain text/css text/xml text/javascript application/x-javascript application/xml application/javascript application/json image/svg+xml;
+
+    # Security
+    add_header X-Content-Type-Options nosniff;
+    add_header X-Frame-Options SAMEORIGIN;
+    add_header X-XSS-Protection "1; mode=block";
+    add_header Referrer-Policy strict-origin-when-cross-origin;
+
+    # Content-Security-Policy enforced: the browser blocks any resource not listed and
+    # reports the violation to the API (/api/security/csp-report → "[CSP]" logs).
+    # To go back to observation mode if needed: rename the header to Content-Security-Policy-Report-Only.
+    # 'wasm-unsafe-eval': BRUIT ZÉRO (RNNoise noise reduction in WebAssembly). No 'unsafe-eval'.
+    add_header Content-Security-Policy "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net/npm/devicon@2.17.0/; font-src 'self' data: https://fonts.gstatic.com https://cdn.jsdelivr.net/npm/devicon@2.17.0/; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; connect-src 'self' wss://${PUBLIC_DOMAIN} wss://${LEGACY_DOMAIN} ipc: http://ipc.localhost; worker-src 'self' blob:; frame-src 'self' https://www.youtube-nocookie.com https://open.spotify.com https://challenges.cloudflare.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'; report-uri /api/security/csp-report" always;
+
+    # Theme script (fixed name, not hashed): always revalidated
+    location = /theme-init.js {
+        add_header Cache-Control "no-cache";
+    }
+
+    # Release notes: read by the installed version BEFORE its update, so
+    # always revalidated; a missing file returns a real 404 (never the app page)
+    location ^~ /whats-new/ {
+        try_files $uri =404;
+        add_header Cache-Control "no-cache";
+    }
+
+    # security.txt (RFC 9116) and other well-known files: a missing file is a real 404
+    location ^~ /.well-known/ {
+        try_files $uri =404;
+        add_header Cache-Control "no-cache";
+    }
+
+    # Immutable cache for the assets hashed by Vite
+    location ~* \.(?:css|js|woff2?|eot|ttf|otf|svg|png|jpg|jpeg|gif|ico|webp)$ {
+        expires 1y;
+        add_header Cache-Control "public, max-age=31536000, immutable";
+        access_log off;
+    }
+
+    # SPA fallback: send every route to index.html
+    # Always revalidated: without a directive, the desktop app kept the old page for hours
+    # after a deployment ("update available" loop after the restart)
+    location / {
+        try_files $uri $uri/ /index.html;
+        expires epoch;
+    }
+}

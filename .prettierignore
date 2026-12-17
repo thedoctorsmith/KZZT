@@ -1,0 +1,12 @@
+dist
+pnpm-lock.yaml
+apps/web/src-tauri
+apps/web/public
+apps/web/site
+desktop-releases
+backups
+*.md
+*.html
+*.sql
+*.yml
+*.yaml

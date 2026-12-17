@@ -1,0 +1,142 @@
+# Self-hosted KZZT: docker compose -f docker-compose.prod.yml up -d --build
+# Every setting comes from .env (copy .env.example, see README.md).
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: '10m'
+    max-file: '3'
+
+services:
+  # HTTPS entry point (ports 80 and 443): certificate and reverse proxy
+  caddy:
+    image: caddy:2-alpine
+    logging: *default-logging
+    restart: unless-stopped
+    ports:
+      - '80:80'
+      - '443:443'
+      - '443:443/udp'
+    environment:
+      PUBLIC_DOMAIN: ${PUBLIC_DOMAIN:?PUBLIC_DOMAIN is missing from .env}
+      ACME_EMAIL: ${ACME_EMAIL:?ACME_EMAIL is missing from .env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - api
+      - web
+    networks:
+      - app
+
+  postgres:
+    image: postgres:16-alpine
+    logging: *default-logging
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-kzzt}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is missing from .env}
+      POSTGRES_DB: ${POSTGRES_DB:-kzzt}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U ${POSTGRES_USER:-kzzt} -d ${POSTGRES_DB:-kzzt}']
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - data
+
+  redis:
+    image: redis:7-alpine
+    logging: *default-logging
+    restart: unless-stopped
+    command: redis-server --appendonly yes --requirepass ${REDIS_PASSWORD:?REDIS_PASSWORD is missing from .env}
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ['CMD', 'redis-cli', '-a', '${REDIS_PASSWORD}', 'ping']
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - data
+
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    logging: *default-logging
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: 4000
+      CLIENT_URL: https://${PUBLIC_DOMAIN}
+      LEGACY_DOMAIN: ${LEGACY_DOMAIN:-}
+      DATABASE_URL: postgres://${POSTGRES_USER:-kzzt}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-kzzt}
+      REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?JWT_ACCESS_SECRET is missing from .env}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:?JWT_REFRESH_SECRET is missing from .env}
+      TWO_FACTOR_ENCRYPTION_KEY: ${TWO_FACTOR_ENCRYPTION_KEY:-}
+      STEALTH_KEY_SECRET: ${STEALTH_KEY_SECRET:-}
+      INVITE_MASTER_CODE: ${INVITE_MASTER_CODE:-}
+      SMTP_HOST: ${SMTP_HOST:?SMTP_HOST is missing from .env}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_SECURE: ${SMTP_SECURE:-false}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+      SMTP_FROM: ${SMTP_FROM:?SMTP_FROM is missing from .env}
+      DEFAULT_LOCALE: ${DEFAULT_LOCALE:-en}
+      # Optional services: each feature is simply unavailable without its key
+      TURNSTILE_SITE_KEY: ${TURNSTILE_SITE_KEY:-}
+      TURNSTILE_SECRET_KEY: ${TURNSTILE_SECRET_KEY:-}
+      CLOUDFLARE_TURN_KEY_ID: ${CLOUDFLARE_TURN_KEY_ID:-}
+      CLOUDFLARE_TURN_API_TOKEN: ${CLOUDFLARE_TURN_API_TOKEN:-}
+      GIPHY_API_KEY: ${GIPHY_API_KEY:-}
+      STEAM_API_KEY: ${STEAM_API_KEY:-}
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      TELEGRAM_CHAT_ID: ${TELEGRAM_CHAT_ID:-}
+      # Sweep of orphan uploaded files: dry-run (counts only), on, off
+      MAINTENANCE_UPLOAD_SWEEP: ${MAINTENANCE_UPLOAD_SWEEP:-dry-run}
+    volumes:
+      - uploads:/app/apps/api/uploads
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - app
+      - data
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+      args:
+        VITE_API_URL: '' # same origin, through Caddy
+        VITE_DEFAULT_LOCALE: ${DEFAULT_LOCALE:-en}
+    logging: *default-logging
+    restart: unless-stopped
+    environment:
+      # Injected into the nginx CSP (apps/web/nginx.conf.template)
+      PUBLIC_DOMAIN: ${PUBLIC_DOMAIN}
+      LEGACY_DOMAIN: ${LEGACY_DOMAIN:-${PUBLIC_DOMAIN}}
+    depends_on:
+      - api
+    networks:
+      - app
+
+volumes:
+  caddy_data:
+  caddy_config:
+  pgdata:
+  redisdata:
+  uploads:
+
+networks:
+  app:
+  # Database and Redis: no route to the Internet
+  data:
+    internal: true

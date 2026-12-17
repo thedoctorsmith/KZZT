@@ -1,0 +1,43 @@
+{
+  "name": "kzzt-monorepo",
+  "version": "1.0.0",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "description": "KZZT - Realtime Cyber-Communication Platform built with React 19, Fastify, WebRTC, Socket.IO, PostgreSQL & Redis",
+  "scripts": {
+    "dev": "pnpm --parallel --filter \"@kzzt/*\" dev",
+    "dev:api": "pnpm --filter @kzzt/api dev",
+    "dev:web": "pnpm --filter @kzzt/web dev",
+    "dev:seed": "pnpm --filter @kzzt/api dev:seed",
+    "build": "pnpm --filter \"@kzzt/shared\" build && pnpm --filter \"@kzzt/api\" build && pnpm --filter \"@kzzt/web\" build",
+    "typecheck": "pnpm --recursive typecheck",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "bench:load": "tsx scripts/load-test.ts",
+    "docker:up": "docker compose up -d",
+    "docker:down": "docker compose down",
+    "docker:logs": "docker compose logs -f",
+    "bump": "node scripts/bump-version.js",
+    "prod:build": "docker compose -f docker-compose.prod.yml build",
+    "prod:up": "docker compose -f docker-compose.prod.yml up -d",
+    "prod:down": "docker compose -f docker-compose.prod.yml down",
+    "prod:logs": "docker compose -f docker-compose.prod.yml logs -f",
+    "desktop:dev": "VITE_API_URL=${VITE_API_URL:-http://localhost:4000} pnpm --filter @kzzt/web tauri dev --config '{\"app\":{\"windows\":[{\"label\":\"main\",\"url\":\"http://localhost:1420\",\"create\":false,\"backgroundColor\":\"#141620\"}]}}'",
+    "desktop:build": "VITE_API_URL=${VITE_API_URL:-https://chat.example.org} pnpm --filter @kzzt/web tauri build",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.16.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^17.15.0",
+    "prettier": "^3.5.3",
+    "socket.io-client": "^4.8.4",
+    "tsx": "^4.23.15",
+    "typescript": "^5.8.2",
+    "typescript-eslint": "^8.75.0",
+    "vitest": "^5.1.2"
+  },
+  "packageManager": "pnpm@11.25.0"
+}
