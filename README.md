@@ -228,6 +228,8 @@ container (see `apps/api/src/routes/updates.ts`).
 | Realtime media | WebRTC, optional Cloudflare TURN relay |
 | Deployment | Docker Compose, Caddy (HTTPS), nginx (web app) |
 
+KZZT was written with a lot of help from Claude Opus 5.5, Anthropic's AI model.
+
 ## Development
 
 Requirements: Node.js 22, pnpm (`corepack enable`), Docker.
